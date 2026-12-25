@@ -243,6 +243,33 @@ fn output(folder: &Path, sub: &str, kind: &str, ext: &str) -> Result<PathBuf> {
         .ok_or_else(|| "exists".into())
 }
 
+/// Stops the recorder when QUANT crashes, because macOS has no parent death
+/// signal. The shell waits on a pipe that closes together with the app.
+#[cfg(target_os = "macos")]
+struct Guard(Child);
+#[cfg(target_os = "macos")]
+impl Guard {
+    fn new(pid: u32) -> Result<Self> {
+        const SCRIPT: &str = "read -r _; kill -INT $1; for i in 1 2 3 4 5 6 7 8 9 10; do sleep 1; kill -0 $1 || exit; done; kill -KILL $1";
+        Command::new("/bin/sh")
+            .args(["-c", SCRIPT, "quant-guard", &pid.to_string()])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map(Self)
+            .map_err(err)
+    }
+}
+#[cfg(target_os = "macos")]
+impl Drop for Guard {
+    fn drop(&mut self) {
+        // Killed before its pipe closes, so it never signals a reused pid.
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
 struct Job {
     child: Child,
     backend: Backend,
@@ -251,6 +278,8 @@ struct Job {
     log: Arc<Mutex<Vec<String>>>,
     // Segments of the FFmpeg replay.
     dir: Option<tempfile::TempDir>,
+    #[cfg(target_os = "macos")]
+    _guard: Guard,
 }
 impl Job {
     fn signal(&self, signal: i32) {
@@ -407,6 +436,11 @@ impl Engine {
             })
         };
         let mut child = cmd.spawn().map_err(|e| format!("{program}: {e}"))?;
+        #[cfg(target_os = "macos")]
+        let guard = Guard::new(child.id()).inspect_err(|_| {
+            let _ = child.kill();
+            let _ = child.wait();
+        })?;
         let log = Arc::new(Mutex::new(Vec::new()));
         let sink = log.clone();
         let stderr = child.stderr.take().unwrap();
@@ -436,6 +470,8 @@ impl Engine {
             since: Instant::now(),
             log,
             dir,
+            #[cfg(target_os = "macos")]
+            _guard: guard,
         })
     }
 
@@ -1278,6 +1314,22 @@ mod tests {
         s.mic = false;
         assert!(!gsr_args(&s, "portal", false, Path::new("/tmp/x")).contains(&"-a".into()));
         assert!(!x11_args(&s, false, Path::new("/tmp/x.mp4")).contains(&"pulse".into()));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn guard_stops_the_recorder_after_a_crash() {
+        let mut child = Command::new("/bin/sleep").arg("30").spawn().unwrap();
+        let mut guard = Guard::new(child.id()).unwrap();
+        thread::sleep(Duration::from_millis(300));
+        assert!(child.try_wait().unwrap().is_none());
+        // A crash closes the pipe in the same way.
+        drop(guard.0.stdin.take());
+        let start = Instant::now();
+        while child.try_wait().unwrap().is_none() {
+            assert!(start.elapsed() < Duration::from_secs(5));
+            thread::sleep(Duration::from_millis(20));
+        }
     }
 
     #[test]
