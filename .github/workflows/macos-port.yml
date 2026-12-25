@@ -30,7 +30,7 @@ jobs:
           if grep -q 'macos/system.rs' quant/src/system.rs; then
             echo 'already applied' | tee "$RUNNER_TEMP/out/apply.txt"
           else
-            python3 tools-branch/port/port.py quant 2>&1 | tee "$RUNNER_TEMP/out/apply.txt"
+            python3 tools-branch/port/apply.py quant 2>&1 | tee "$RUNNER_TEMP/out/apply.txt"
           fi
       - name: Check
         id: check
