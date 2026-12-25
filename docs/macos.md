@@ -2,7 +2,7 @@
 
 The macOS build uses the same egui front-end as the [Linux build](linux.md)
 (`src/linux_app.rs`, binary `quant-linux`). Code that only applies to macOS is
-in `src/macos`. 88 of the 103 tools are available; the others are listed under
+in `src/macos`. 92 of the 103 tools are available; the others are listed under
 [Limits](#limits).
 
 It has only been tried on Apple Silicon. Intel Macs are untested.
@@ -60,9 +60,12 @@ echo "$sum  $dir/u2netp.onnx" | shasum -a 256 -c
 
 ## Permissions
 
-- **Screen Recording** is needed for screenshots, Live OCR and Live Translator.
+- **Screen Recording** is needed for screenshots, recordings, clips, Live OCR and
+  Live Translator.
   Allow QUANT in System Settings > Privacy & Security, then reopen it.
-- **Microphone** is needed for Record Voice.
+- **Microphone** is needed for Record Voice and for recordings with a microphone.
+- **Accessibility** is needed for Auto clicker, Remote Touchpad and global
+  shortcuts.
 
 Builds are signed ad hoc, so macOS may ask again after every build. To keep the
 permissions, sign with your own certificate:
@@ -88,12 +91,13 @@ folder. The conversion tests need `ffmpeg-full`.
 
 These tools are shown as unavailable:
 
-- Recording, Clipping, Display colour, Anti screen share
+- Display colour, Anti screen share
 - App mixer, Microphone, AI Voice Changer
-- Virtual Microphone, Remote Touchpad, Virtual Display, Wi-Fi Speaker
-- Auto clicker, Uninstaller, Limiter, Restore
+- Virtual Microphone, Virtual Display, Wi-Fi Speaker
+- Uninstaller, Limiter, Restore
 
-Global shortcuts are not available either.
+Recording and Clipping cannot run at the same time. They capture the main
+display and can add the microphone, but not the computer's own sound.
 
 Disk map shows the space files take up on disk, not their length. It skips
 other volumes, and QUANT does not move system folders to the Trash.

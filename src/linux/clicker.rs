@@ -181,8 +181,9 @@ impl Session {
             .iter()
             .map(|k| (input::Combo::parse(k).unwrap(), 0))
             .collect();
-        let keys = input::watch(keys, move |_| flag.store(true, SeqCst))?;
+        // Opened first because it asks for the permission on macOS.
         let mut device = input::Device::pointer()?;
+        let keys = input::watch(keys, move |_| flag.store(true, SeqCst))?;
         let progress = Arc::new(Mutex::new(Progress::default()));
         let (flag, out) = (stop.clone(), progress.clone());
         thread::spawn(move || {
@@ -427,7 +428,7 @@ impl Panel {
         }
         if !self.message.is_empty() {
             ui.colored_label(RED, &self.message);
-            if self.message.contains("/dev/") {
+            if self.message.contains("/dev/") || self.message.contains("Accessibility") {
                 setup_hint(ui, en);
             }
         }
@@ -436,6 +437,17 @@ impl Panel {
 
 /// Shown when the user cannot open uinput or the keyboards yet.
 pub fn setup_hint(ui: &mut Ui, en: bool) {
+    if cfg!(target_os = "macos") {
+        if ui
+            .button(tr(en, "Otevřít nastavení", "Open settings"))
+            .clicked()
+        {
+            let _ = std::process::Command::new("/usr/bin/open")
+                .arg(input::SETTINGS)
+                .spawn();
+        }
+        return;
+    }
     ui.label(tr(
         en,
         "QUANT potřebuje přístup k vstupním zařízením. Spusť tento příkaz a znovu se přihlas:",

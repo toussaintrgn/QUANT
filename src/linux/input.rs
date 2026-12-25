@@ -27,6 +27,8 @@ pub const BTN_MIDDLE: u16 = 0x112;
 /// Range of the absolute pointer, spread over the whole desktop.
 pub const RANGE: i32 = 65535;
 
+/// Only used on macOS.
+pub const SETTINGS: &str = "";
 pub const SETUP: &str = "sudo usermod -aG input \"$USER\" && echo 'KERNEL==\"uinput\", GROUP=\"input\", MODE=\"0660\", OPTIONS+=\"static_node=uinput\"' | sudo tee /etc/udev/rules.d/70-quant-uinput.rules && sudo modprobe uinput && sudo udevadm control --reload && sudo udevadm trigger /dev/uinput";
 
 const UI_DEV_CREATE: libc::c_ulong = 0x5501;

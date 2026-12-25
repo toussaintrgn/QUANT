@@ -703,7 +703,7 @@ impl Panel {
         }
         if !self.message.is_empty() {
             ui.colored_label(RED, &self.message);
-            if self.message.contains("/dev/") {
+            if self.message.contains("/dev/") || self.message.contains("Accessibility") {
                 clicker::setup_hint(ui, en);
             }
         }
