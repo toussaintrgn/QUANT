@@ -1,5 +1,5 @@
-# Temporary, for the fork only: checks the port on a Mac and saves the log to
-# the macos-log branch.
+# Temporary, for the fork only: applies the port on a Mac, checks it, saves the
+# code to macos-port when it compiles and the log to macos-log.
 name: macOS port
 on:
   push:
@@ -10,28 +10,81 @@ concurrency:
   group: macos-port
   cancel-in-progress: true
 jobs:
-  check:
+  port:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Check
-        id: check
+        with:
+          path: tools-branch
+      - uses: actions/checkout@v4
+        with:
+          ref: macos-port
+          path: quant
+      - name: Apply the port
+        id: apply
         continue-on-error: true
         run: |
           set -o pipefail
-          rustc --version
+          mkdir "$RUNNER_TEMP/out"
+          if grep -q 'macos/system.rs' quant/src/system.rs; then
+            echo 'already applied' | tee "$RUNNER_TEMP/out/apply.txt"
+          else
+            python3 tools-branch/port/port.py quant 2>&1 | tee "$RUNNER_TEMP/out/apply.txt"
+          fi
+      - name: Check
+        id: check
+        if: steps.apply.outcome == 'success'
+        continue-on-error: true
+        working-directory: quant
+        run: |
+          set -o pipefail
           cargo check --bin quant-linux --message-format short 2>&1 | tee "$RUNNER_TEMP/check.log"
+      - name: Save the port
+        id: save
+        if: steps.check.outcome == 'success'
+        continue-on-error: true
+        working-directory: quant
+        run: |
+          git config user.name 'Toussaint'
+          git config user.email '144241740+toussaintrgn@users.noreply.github.com'
+          git add Cargo.toml Cargo.lock src
+          git diff --cached --quiet || git commit -qm 'Build the Linux app on macOS'
+          git push origin HEAD:macos-port
+      - name: Test
+        id: test
+        if: steps.check.outcome == 'success'
+        continue-on-error: true
+        working-directory: quant
+        run: |
+          set -o pipefail
+          brew install --quiet ffmpeg tesseract || true
+          status=0
+          cargo test --lib -- --skip tests::pictures 2>&1 | tee "$RUNNER_TEMP/lib.log" || status=1
+          cargo test --bin quant-linux 2>&1 | tee "$RUNNER_TEMP/app.log" || status=1
+          exit $status
       - name: Save the log
         if: always()
         env:
-          RESULT: ${{ steps.check.outcome }}
+          APPLY: ${{ steps.apply.outcome }}
+          CHECK: ${{ steps.check.outcome }}
+          SAVE: ${{ steps.save.outcome }}
+          TEST: ${{ steps.test.outcome }}
         run: |
-          mkdir "$RUNNER_TEMP/out"
-          cd "$RUNNER_TEMP/out"
-          { echo "commit: $GITHUB_SHA"; echo "check: $RESULT"; } > result.txt
-          grep -E 'error|warning: unused|could not compile' ../check.log | head -n 300 > errors.txt || true
-          tail -n 200 ../check.log > tail.txt || true
+          out="$RUNNER_TEMP/out"
+          printf 'commit: %s\napply: %s\ncheck: %s\nsave: %s\ntest: %s\n' \
+            "$GITHUB_SHA" "$APPLY" "$CHECK" "$SAVE" "$TEST" > "$out/result.txt"
+          if [ -f "$RUNNER_TEMP/check.log" ]; then
+            grep -E 'error|warning' "$RUNNER_TEMP/check.log" | head -n 300 > "$out/errors.txt" || true
+            tail -n 100 "$RUNNER_TEMP/check.log" > "$out/check-tail.txt"
+          fi
+          for name in lib app; do
+            if [ -f "$RUNNER_TEMP/$name.log" ]; then
+              grep -vE '\.\.\. (ok|ignored)|^ *(Compiling|Downloaded|Downloading) ' "$RUNNER_TEMP/$name.log" | tail -n 300 > "$out/test-$name.txt" || true
+            fi
+          done
+          (cd quant && grep -rnE 'xdg-open|/proc/|/sys/|/dev/|x11rb|pactl|systemctl|zbus' src/linux src/netcheck.rs) > "$out/linux-only.txt" || true
+          cd "$out"
           git init -q -b macos-log
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -39,5 +92,5 @@ jobs:
           git commit -qm "Log for $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" macos-log
       - name: Report
-        if: steps.check.outcome != 'success'
+        if: steps.check.outcome != 'success' || steps.test.outcome != 'success'
         run: exit 1
