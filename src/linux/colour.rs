@@ -3,25 +3,34 @@
 //! apps set a ramp on Wayland. Also lists the connected monitors.
 use super::{MUTED, RED, tr};
 use eframe::egui::{Button, ComboBox, Slider, TextEdit, Ui};
+#[cfg(not(target_os = "macos"))]
 use quant::engine::{Result, err};
 use serde::{Deserialize, Serialize};
+use std::{collections::BTreeMap, sync::mpsc, thread, time::Duration};
+#[cfg(not(target_os = "macos"))]
 use std::{
-    collections::BTreeMap,
     io::{Seek, Write},
     os::fd::AsFd,
-    sync::mpsc,
-    thread,
-    time::Duration,
 };
+#[cfg(not(target_os = "macos"))]
 use wayland_client::{
     Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum,
     globals::{GlobalListContents, registry_queue_init},
     protocol::{wl_output, wl_registry},
 };
+#[cfg(not(target_os = "macos"))]
 use wayland_protocols_wlr::gamma_control::v1::client::{
     zwlr_gamma_control_manager_v1::ZwlrGammaControlManagerV1,
     zwlr_gamma_control_v1::{self, ZwlrGammaControlV1},
 };
+
+#[cfg(target_os = "macos")]
+#[path = "../macos/display.rs"]
+mod display;
+#[cfg(target_os = "macos")]
+use display::Display;
+#[cfg(target_os = "macos")]
+pub use display::outputs;
 
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct Output {
@@ -116,12 +125,14 @@ fn preset(i: usize) -> Color {
 // ---------------------------------------------------------------------------
 // Wayland
 
+#[cfg(not(target_os = "macos"))]
 #[derive(Default)]
 struct State {
     outputs: Vec<(wl_output::WlOutput, Output)>,
     // Output index, control, ramp size (0 until known), refused.
     controls: BTreeMap<usize, (ZwlrGammaControlV1, u32, bool)>,
 }
+#[cfg(not(target_os = "macos"))]
 impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for State {
     fn event(
         _: &mut Self,
@@ -133,6 +144,7 @@ impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for State {
     ) {
     }
 }
+#[cfg(not(target_os = "macos"))]
 impl Dispatch<ZwlrGammaControlManagerV1, ()> for State {
     fn event(
         _: &mut Self,
@@ -144,6 +156,7 @@ impl Dispatch<ZwlrGammaControlManagerV1, ()> for State {
     ) {
     }
 }
+#[cfg(not(target_os = "macos"))]
 impl Dispatch<wl_output::WlOutput, usize> for State {
     fn event(
         state: &mut Self,
@@ -169,6 +182,7 @@ impl Dispatch<wl_output::WlOutput, usize> for State {
         }
     }
 }
+#[cfg(not(target_os = "macos"))]
 impl Dispatch<ZwlrGammaControlV1, usize> for State {
     fn event(
         state: &mut Self,
@@ -188,11 +202,13 @@ impl Dispatch<ZwlrGammaControlV1, usize> for State {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 struct Wayland {
     queue: EventQueue<State>,
     state: State,
     manager: Option<ZwlrGammaControlManagerV1>,
 }
+#[cfg(not(target_os = "macos"))]
 impl Wayland {
     fn connect() -> Result<Self> {
         let conn = Connection::connect_to_env().map_err(err)?;
@@ -266,11 +282,13 @@ impl Wayland {
 // ---------------------------------------------------------------------------
 // X11
 
+#[cfg(not(target_os = "macos"))]
 struct X11 {
     conn: x11rb::rust_connection::RustConnection,
     outputs: Vec<(u32, Output)>,
     original: BTreeMap<u32, [Vec<u16>; 3]>,
 }
+#[cfg(not(target_os = "macos"))]
 impl X11 {
     fn connect() -> Result<Self> {
         use x11rb::{connection::Connection as _, protocol::randr::ConnectionExt as _};
@@ -351,10 +369,12 @@ impl X11 {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 enum Display {
     Wayland(Wayland),
     X11(X11),
 }
+#[cfg(not(target_os = "macos"))]
 impl Display {
     fn connect() -> Result<Self> {
         if std::env::var_os("WAYLAND_DISPLAY").is_some() {
@@ -371,6 +391,7 @@ impl Display {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 pub fn outputs() -> Vec<Output> {
     match Display::connect() {
         Ok(Display::Wayland(w)) => w.state.outputs.into_iter().map(|o| o.1).collect(),

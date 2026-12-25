@@ -33,8 +33,7 @@ mod apps;
 mod audio;
 #[path = "linux/clicker.rs"]
 mod clicker;
-#[cfg_attr(target_os = "macos", path = "macos/colour.rs")]
-#[cfg_attr(not(target_os = "macos"), path = "linux/colour.rs")]
+#[path = "linux/colour.rs"]
 mod colour;
 #[path = "linux/connect.rs"]
 mod connect;
@@ -306,9 +305,8 @@ fn system_font(style: &str) -> Option<egui::FontData> {
 }
 
 /// These still depend on Linux programs or devices.
-const NOT_ON_MACOS: [&str; 11] = [
-    "mixer", "microphone", "voice", "display", "uninstall",
-    "limiter", "restore", "cover", "wifimic", "second", "speaker",
+const NOT_ON_MACOS: [&str; 9] = [
+    "mixer", "microphone", "voice", "limiter", "restore", "cover", "wifimic", "second", "speaker",
 ];
 
 fn supported(t: &Tool) -> bool {

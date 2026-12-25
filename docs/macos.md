@@ -2,7 +2,7 @@
 
 The macOS build uses the same egui front-end as the [Linux build](linux.md)
 (`src/linux_app.rs`, binary `quant-linux`). Code that only applies to macOS is
-in `src/macos`. 92 of the 103 tools are available; the others are listed under
+in `src/macos`. 94 of the 103 tools are available; the others are listed under
 [Limits](#limits).
 
 It has only been tried on Apple Silicon. Intel Macs are untested.
@@ -91,13 +91,15 @@ folder. The conversion tests need `ffmpeg-full`.
 
 These tools are shown as unavailable:
 
-- Display colour, Anti screen share
+- Anti screen share
 - App mixer, Microphone, AI Voice Changer
 - Virtual Microphone, Virtual Display, Wi-Fi Speaker
-- Uninstaller, Limiter, Restore
+- Limiter, Restore
 
 Recording and Clipping cannot run at the same time. They capture the main
 display and can add the microphone, but not the computer's own sound.
 
 Disk map shows the space files take up on disk, not their length. It skips
 other volumes, and QUANT does not move system folders to the Trash.
+
+Uninstaller moves apps to the Trash. Quit an app before removing it.

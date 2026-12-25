@@ -14,12 +14,19 @@ use std::{
     thread,
 };
 
+#[path = "../macos/bundles.rs"]
+mod bundles;
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Manager {
+    /// A macOS app, its id is the path.
+    Bundle,
     Pacman,
     Apt,
     Rpm,
-    Flatpak { user: bool },
+    Flatpak {
+        user: bool,
+    },
 }
 #[derive(Clone, Debug, PartialEq)]
 struct App {
@@ -161,6 +168,9 @@ fn pacman_sizes(text: &str) -> HashMap<String, u64> {
 }
 
 fn scan() -> Result<Vec<App>> {
+    if cfg!(target_os = "macos") {
+        return Ok(bundles::scan());
+    }
     let entries = entries();
     let files: Vec<String> = entries.iter().map(|e| e.path.clone()).collect();
     let (manager, owners) = if files.is_empty() {
@@ -298,7 +308,7 @@ fn preview(app: &App) -> Result<Vec<String>> {
         .map(str::to_owned)
         .chain([app.id.clone()])
         .collect(),
-        Manager::Flatpak { .. } => vec![app.id.clone()],
+        Manager::Bundle | Manager::Flatpak { .. } => vec![app.id.clone()],
     };
     if list.is_empty() {
         return Err("needed".into());
@@ -308,6 +318,7 @@ fn preview(app: &App) -> Result<Vec<String>> {
 fn removal(app: &App) -> Vec<&str> {
     let id = app.id.as_str();
     match app.manager {
+        Manager::Bundle => unreachable!("apps go to the Trash"),
         Manager::Pacman => vec!["pkexec", "pacman", "-Rs", "--noconfirm", "--", id],
         Manager::Apt => vec!["pkexec", "apt-get", "remove", "-y", "--", id],
         Manager::Rpm if has("zypper") => {
@@ -324,6 +335,9 @@ fn removal(app: &App) -> Vec<&str> {
     }
 }
 fn remove(app: &App) -> Result<()> {
+    if app.manager == Manager::Bundle {
+        return bundles::remove(app);
+    }
     let args = removal(app);
     let out = engine::hidden(Command::new(args[0]))
         .args(&args[1..])
@@ -370,6 +384,11 @@ fn leftovers(app: &App, home: &Path) -> Vec<PathBuf> {
         ".local/share",
         ".local/state",
         ".var/app",
+        "Library/Application Support",
+        "Library/Caches",
+        "Library/Logs",
+        "Library/HTTPStorages",
+        "Library/WebKit",
     ] {
         for e in std::fs::read_dir(home.join(base))
             .into_iter()
@@ -430,6 +449,12 @@ impl Panel {
                 "Another package needs this app, so it cannot be removed.",
             )
             .to_owned(),
+            "running" => tr(
+                en,
+                "Aplikace běží. Nejdřív ji ukonči.",
+                "The app is running. Quit it first.",
+            )
+            .into(),
             "denied" => tr(
                 en,
                 "Odinstalace nebyla povolena.",
