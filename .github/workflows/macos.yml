@@ -1,0 +1,48 @@
+name: macOS
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    # Apple Silicon runner.
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install test packages
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: brew install ffmpeg-full onnxruntime
+      - name: Download the background removal model
+        env:
+          URL: https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+        run: |
+          curl -fsSL -o tools/u2netp.onnx "$URL"
+          sum=$(awk '$2 == "u2netp.onnx" { print $1 }' tools.sha256)
+          echo "$sum  tools/u2netp.onnx" | shasum -a 256 -c
+      - name: Test the shared engine
+        run: cargo test --locked --lib
+      - name: Test the macOS app
+        if: ${{ !cancelled() }}
+        run: cargo test --locked --bin quant-linux
+      - name: Build QUANT.app
+        run: |
+          bash packaging/macos/build-app.sh
+          codesign --verify --verbose dist/QUANT.app
+          dist/QUANT.app/Contents/MacOS/QUANT --version
+          dist/QUANT.app/Contents/MacOS/QUANT --check-package
+      - name: Start the app
+        run: |
+          dist/QUANT.app/Contents/MacOS/QUANT &
+          app=$!
+          sleep 15
+          kill -0 "$app"
+          kill "$app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QUANT-macos-arm64
+          path: dist/*.zip
+          if-no-files-found: error

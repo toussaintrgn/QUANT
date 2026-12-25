@@ -107,6 +107,18 @@ cargo build --release --bin quant-linux
 
 See the [Linux guide](docs/linux.md) for the AppImage, the system packages each tool needs and the limits on GNOME and KDE.
 
+## macOS (experimental)
+
+88 of the 103 tools are available on macOS so far, and not all of them have been tried by hand. There is no download yet, so build the app yourself:
+
+```sh
+brew install ffmpeg-full onnxruntime yt-dlp node tesseract
+bash packaging/macos/build-app.sh
+open dist/QUANT.app
+```
+
+See the [macOS guide](docs/macos.md) for permissions, optional packages and the tools that are not available yet.
+
 ## Source code
 
 QUANT is open source under the [MIT license](LICENSE). Download the [source ZIP](https://github.com/noqter/QUANT/archive/refs/heads/main.zip) or clone the repository.
