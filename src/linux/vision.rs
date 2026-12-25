@@ -12,7 +12,6 @@ use quant::engine::{self, Result, err};
 use serde::Deserialize;
 use serde_json::json;
 use std::{
-    collections::HashMap,
     fs,
     io::Write,
     path::Path,
@@ -353,9 +352,12 @@ impl Drop for Writer {
 // ---------------------------------------------------------------------------
 // Screen capture through xdg-desktop-portal Screenshot
 
+#[cfg(not(target_os = "macos"))]
 static REQUEST_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
+#[cfg(not(target_os = "macos"))]
 fn portal_screenshot(interactive: bool) -> Result<image::DynamicImage> {
+    use std::collections::HashMap;
     use zbus::blocking::{Connection, Proxy};
     use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
@@ -429,6 +431,7 @@ fn portal_screenshot(interactive: bool) -> Result<image::DynamicImage> {
 }
 
 /// wlroots compositors without a portal backend still offer screencopy.
+#[cfg(not(target_os = "macos"))]
 fn grim() -> Result<image::DynamicImage> {
     let out = engine::hidden(Command::new("grim"))
         .arg("-")
@@ -439,6 +442,7 @@ fn grim() -> Result<image::DynamicImage> {
 
 /// Whole desktop at full size. Interactive lets the desktop offer a window or
 /// an area in its own dialog, which can take a while.
+#[cfg(not(target_os = "macos"))]
 pub fn capture(interactive: bool) -> Result<image::DynamicImage> {
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
@@ -452,6 +456,23 @@ pub fn capture(interactive: bool) -> Result<image::DynamicImage> {
         return result;
     }
     result.or_else(|e| grim().map_err(|_| e))
+}
+
+/// The main display. Interactive lets the user pick a window or an area.
+#[cfg(target_os = "macos")]
+pub fn capture(interactive: bool) -> Result<image::DynamicImage> {
+    let dir = tempfile::tempdir().map_err(err)?;
+    let file = dir.path().join("screen.png");
+    let mut cmd = engine::hidden(Command::new("/usr/sbin/screencapture"));
+    cmd.arg("-x");
+    if interactive {
+        cmd.arg("-i");
+    }
+    cmd.arg(&file).output().map_err(err)?;
+    if !file.is_file() {
+        return Err("No screenshot was taken".into());
+    }
+    image::open(&file).map_err(err)
 }
 
 fn grab_screen() -> Result<image::RgbImage> {

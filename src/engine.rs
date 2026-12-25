@@ -78,6 +78,10 @@ pub fn tools() -> PathBuf {
         {
             return root.join("tools");
         }
+        #[cfg(target_os = "macos")]
+        if let Some(home) = std::env::var_os("HOME") {
+            return PathBuf::from(home).join("Library/Application Support/QUANT/tools");
+        }
         // Packages and AppImages are read-only, so optional tools and models
         // can also live in the user's data folder.
         #[cfg(not(windows))]
@@ -101,11 +105,25 @@ pub fn tool_file_name(name: &str) -> String {
     #[cfg(not(windows))]
     {
         if name == "onnxruntime.dll" {
-            "libonnxruntime.so".into()
+            if cfg!(target_os = "macos") {
+                "libonnxruntime.dylib".into()
+            } else {
+                "libonnxruntime.so".into()
+            }
         } else {
             name.strip_suffix(".exe").unwrap_or(name).to_owned()
         }
     }
+}
+/// Homebrew keeps libraries outside PATH.
+fn homebrew_lib(name: &str) -> Option<PathBuf> {
+    if !cfg!(target_os = "macos") || !name.ends_with(".dylib") {
+        return None;
+    }
+    ["/opt/homebrew/lib", "/usr/local/lib"]
+        .iter()
+        .map(|dir| Path::new(dir).join(name))
+        .find(|p| p.is_file())
 }
 /// Bundled copy next to the executable first, otherwise whatever the system PATH provides.
 pub fn tool(name: &str) -> PathBuf {
@@ -113,6 +131,8 @@ pub fn tool(name: &str) -> PathBuf {
     let bundled = tools().join(&name);
     if bundled.is_file() {
         bundled
+    } else if let Some(lib) = homebrew_lib(&name) {
+        lib
     } else {
         PathBuf::from(name)
     }

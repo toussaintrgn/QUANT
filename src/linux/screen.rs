@@ -14,10 +14,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     fs,
     io::{BufRead, BufReader, Read, Write},
-    os::unix::{
-        net::{UnixListener, UnixStream},
-        process::CommandExt,
-    },
+    os::unix::net::{UnixListener, UnixStream},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex, mpsc},
@@ -85,7 +82,9 @@ fn wayland() -> bool {
     std::env::var_os("WAYLAND_DISPLAY").is_some()
 }
 fn backend() -> Option<Backend> {
-    if on_path("gpu-screen-recorder") {
+    if cfg!(target_os = "macos") {
+        None
+    } else if on_path("gpu-screen-recorder") {
         Some(Backend::Gsr)
     } else if !wayland() && std::env::var_os("DISPLAY").is_some() && on_path("ffmpeg") {
         Some(Backend::X11)
@@ -377,7 +376,9 @@ impl Engine {
         // If QUANT crashes the kernel asks the recorder to finish. This thread
         // lives as long as the app, which PR_SET_PDEATHSIG depends on.
         // SAFETY: prctl is async-signal-safe.
+        #[cfg(target_os = "linux")]
         unsafe {
+            use std::os::unix::process::CommandExt;
             cmd.pre_exec(|| {
                 libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGINT);
                 Ok(())
@@ -594,6 +595,23 @@ fn save_image(img: &image::RgbaImage, folder: &Path) -> Result<PathBuf> {
     Ok(to)
 }
 
+#[cfg(target_os = "macos")]
+fn notify(title: &str, text: &str) {
+    if cfg!(test) {
+        return;
+    }
+    let mut cmd = engine::hidden(Command::new("/usr/bin/osascript"));
+    // Passed as arguments, so the text is never read as a script.
+    cmd.args(["-e", "on run argv"])
+        .args([
+            "-e",
+            "display notification (item 2 of argv) with title (item 1 of argv)",
+        ])
+        .args(["-e", "end run", title, text]);
+    thread::spawn(move || cmd.output());
+}
+
+#[cfg(not(target_os = "macos"))]
 fn notify(title: &str, text: &str) {
     if cfg!(test) {
         return;
@@ -1091,6 +1109,11 @@ impl Shot {
             ui.colored_label(if *good { ACCENT } else { RED }, text);
         }
         ui.add_space(8.);
+        // Global shortcuts are not ported to macOS yet.
+        if cfg!(target_os = "macos") {
+            hub.feedback(ui);
+            return;
+        }
         hub.shortcut(
             ui,
             en,
