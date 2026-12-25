@@ -1,0 +1,43 @@
+# Temporary, for the fork only: checks the port on a Mac and saves the log to
+# the macos-log branch.
+name: macOS port
+on:
+  push:
+    branches: [macos-tools]
+permissions:
+  contents: write
+concurrency:
+  group: macos-port
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        id: check
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          rustc --version
+          cargo check --bin quant-linux --message-format short 2>&1 | tee "$RUNNER_TEMP/check.log"
+      - name: Save the log
+        if: always()
+        env:
+          RESULT: ${{ steps.check.outcome }}
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          cd "$RUNNER_TEMP/out"
+          { echo "commit: $GITHUB_SHA"; echo "check: $RESULT"; } > result.txt
+          grep -E 'error|warning: unused|could not compile' ../check.log | head -n 300 > errors.txt || true
+          tail -n 200 ../check.log > tail.txt || true
+          git init -q -b macos-log
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .
+          git commit -qm "Log for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" macos-log
+      - name: Report
+        if: steps.check.outcome != 'success'
+        run: exit 1
