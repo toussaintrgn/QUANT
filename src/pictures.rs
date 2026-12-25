@@ -57,7 +57,7 @@ pub(crate) fn session(model: &Path) -> Result<Session> {
         }
         #[cfg(not(windows))]
         {
-            dll = std::path::PathBuf::from("libonnxruntime.so");
+            dll = crate::engine::tool_file_name("onnxruntime.dll").into();
         }
     }
     static ENV: std::sync::OnceLock<Result<ort::environment::Environment>> =

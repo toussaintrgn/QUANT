@@ -458,9 +458,20 @@ pub fn capture(interactive: bool) -> Result<image::DynamicImage> {
     result.or_else(|e| grim().map_err(|_| e))
 }
 
+#[cfg(target_os = "macos")]
+#[link(name = "CoreGraphics", kind = "framework")]
+unsafe extern "C" {
+    fn CGPreflightScreenCaptureAccess() -> bool;
+    fn CGRequestScreenCaptureAccess() -> bool;
+}
+
 /// The main display. Interactive lets the user pick a window or an area.
 #[cfg(target_os = "macos")]
 pub fn capture(interactive: bool) -> Result<image::DynamicImage> {
+    // Without this permission macOS only captures the wallpaper.
+    if unsafe { !CGPreflightScreenCaptureAccess() && !CGRequestScreenCaptureAccess() } {
+        return Err("Allow QUANT in System Settings > Privacy & Security > Screen Recording, then reopen it".into());
+    }
     let dir = tempfile::tempdir().map_err(err)?;
     let file = dir.path().join("screen.png");
     let mut cmd = engine::hidden(Command::new("/usr/sbin/screencapture"));

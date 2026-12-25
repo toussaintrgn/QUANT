@@ -249,6 +249,12 @@ fn fonts(ctx: &Context) {
     let mut fonts = egui::FontDefinitions::default();
     let mut names = fonts.families[&egui::FontFamily::Proportional].clone();
     names.push("Hack".into());
+    // Helvetica and egui's fonts have no check mark.
+    #[cfg(target_os = "macos")]
+    if let Some(data) = font_file("/System/Library/Fonts/Menlo.ttc", 0) {
+        fonts.font_data.insert("symbols".into(), data.into());
+        names.push("symbols".into());
+    }
     for (family, name, style) in [
         (egui::FontFamily::Proportional, "regular", "regular"),
         (egui::FontFamily::Name("bold".into()), "bold", "semibold"),
@@ -265,8 +271,14 @@ fn fonts(ctx: &Context) {
 
 #[cfg(target_os = "macos")]
 fn system_font(style: &str) -> Option<egui::FontData> {
-    let bytes = fs::read("/System/Library/Fonts/Helvetica.ttc").ok()?;
-    let index = u32::from(style == "semibold");
+    font_file(
+        "/System/Library/Fonts/Helvetica.ttc",
+        u32::from(style == "semibold"),
+    )
+}
+#[cfg(target_os = "macos")]
+fn font_file(path: &str, index: u32) -> Option<egui::FontData> {
+    let bytes = fs::read(path).ok()?;
     // egui panics on fonts it cannot parse.
     ab_glyph::FontRef::try_from_slice_and_index(&bytes, index).ok()?;
     let mut data = egui::FontData::from_owned(bytes);
@@ -294,9 +306,9 @@ fn system_font(style: &str) -> Option<egui::FontData> {
 }
 
 /// These still depend on Linux programs or devices.
-const NOT_ON_MACOS: [&str; 16] = [
+const NOT_ON_MACOS: [&str; 15] = [
     "capture", "clipping", "mixer", "microphone", "voice", "clicker", "display", "uninstall",
-    "limiter", "restore", "cover", "wifimic", "wificam", "touchpad", "second", "speaker",
+    "limiter", "restore", "cover", "wifimic", "touchpad", "second", "speaker",
 ];
 
 fn supported(t: &Tool) -> bool {

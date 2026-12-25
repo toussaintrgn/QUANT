@@ -125,13 +125,24 @@ fn homebrew_lib(name: &str) -> Option<PathBuf> {
         .map(|dir| Path::new(dir).join(name))
         .find(|p| p.is_file())
 }
+/// The regular Homebrew ffmpeg has no WebP, Theora or Vorbis encoder.
+/// ffmpeg-full has them, but Homebrew does not link it into PATH.
+fn homebrew_ffmpeg(name: &str) -> Option<PathBuf> {
+    if !cfg!(target_os = "macos") || !matches!(name, "ffmpeg" | "ffprobe") {
+        return None;
+    }
+    ["/opt/homebrew", "/usr/local"]
+        .iter()
+        .map(|dir| Path::new(dir).join("opt/ffmpeg-full/bin").join(name))
+        .find(|p| p.is_file())
+}
 /// Bundled copy next to the executable first, otherwise whatever the system PATH provides.
 pub fn tool(name: &str) -> PathBuf {
     let name = tool_file_name(name);
     let bundled = tools().join(&name);
     if bundled.is_file() {
         bundled
-    } else if let Some(lib) = homebrew_lib(&name) {
+    } else if let Some(lib) = homebrew_lib(&name).or_else(|| homebrew_ffmpeg(&name)) {
         lib
     } else {
         PathBuf::from(name)

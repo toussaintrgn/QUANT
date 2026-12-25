@@ -587,7 +587,10 @@ mod tests {
     #[test]
     fn finds_own_process_and_rejects_bad_arguments() {
         let uid = unsafe { libc::getuid() };
-        assert!(processes(uid).iter().any(|p| p.0 == std::process::id()));
+        // The limiter reads /proc and is not offered on macOS.
+        if cfg!(target_os = "linux") {
+            assert!(processes(uid).iter().any(|p| p.0 == std::process::id()));
+        }
         assert!(serve(&["1".into(), "/x".into(), "x".into()]).is_err());
         assert!(serve(&[]).is_err());
     }

@@ -43,7 +43,9 @@ cat > "$app/Contents/Info.plist" <<EOF
 </plist>
 EOF
 plutil -lint "$app/Contents/Info.plist"
-codesign --force --sign - "$app"
+# Ad hoc signatures change with every build, so macOS may ask for permissions
+# again. Set QUANT_SIGN_IDENTITY to a certificate name to keep them.
+codesign --force --sign "${QUANT_SIGN_IDENTITY:--}" "$app"
 
 zip="dist/QUANT-$version-macos-$(uname -m).zip"
 rm -f "$zip"

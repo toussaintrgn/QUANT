@@ -7,10 +7,10 @@ use eframe::egui::{
 use quant::{engine::err, system};
 use std::{
     cmp::Reverse,
-    collections::{BinaryHeap, HashMap},
+    collections::{BinaryHeap, HashMap, HashSet},
     ffi::CString,
     fs,
-    os::unix::ffi::OsStrExt,
+    os::unix::{ffi::OsStrExt, fs::MetadataExt},
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
@@ -31,6 +31,18 @@ pub fn human(n: u64) -> String {
     } else {
         format!("{x:.1} {}", ["B", "KB", "MB", "GB", "TB", "PB"][u])
     }
+}
+
+/// On macOS, sparse, compressed and cloud-only files take less space than their
+/// length, and a file with several hard links is counted once.
+fn file_size(meta: &fs::Metadata, linked: &mut HashSet<(u64, u64)>) -> u64 {
+    if !cfg!(target_os = "macos") {
+        return meta.len();
+    }
+    if meta.nlink() > 1 && !linked.insert((meta.dev(), meta.ino())) {
+        return 0;
+    }
+    meta.len().min(meta.blocks().saturating_mul(512))
 }
 
 // Flat name storage and one child list per directory, not per file.
@@ -145,6 +157,8 @@ impl Tree {
         if !root.is_dir() || meta.file_type().is_symlink() {
             return Err("root".into());
         }
+        let disk = meta.dev();
+        let mut linked = HashSet::new();
         let mut tree = Self::new(root);
         let mut stack = vec![0];
         let mut bytes = 0u64;
@@ -169,6 +183,14 @@ impl Tree {
                     tree.denied(&path);
                     continue;
                 };
+                // On macOS these hold other disks and a second view of the same files.
+                if cfg!(target_os = "macos")
+                    && (path == Path::new("/") || path == Path::new("/System"))
+                    && e.file_name() == "Volumes"
+                {
+                    tree.links += 1;
+                    continue;
+                }
                 let Ok(ft) = e.file_type() else {
                     tree.denied(&e.path());
                     continue;
@@ -182,16 +204,21 @@ impl Tree {
                     tree.denied(&e.path());
                     continue;
                 };
+                // Simulator runtimes and other images are mounted inside system folders.
+                if cfg!(target_os = "macos") && meta.is_dir() && meta.dev() != disk {
+                    tree.links += 1;
+                    continue;
+                }
                 let Ok(name) = e.file_name().into_string() else {
                     tree.denied(&e.path());
                     continue;
                 };
-                let id = tree.add(
-                    parent,
-                    &name,
-                    meta.is_dir(),
-                    if meta.is_file() { meta.len() } else { 0 },
-                );
+                let size = if meta.is_file() {
+                    file_size(&meta, &mut linked)
+                } else {
+                    0
+                };
+                let id = tree.add(parent, &name, meta.is_dir(), size);
                 if meta.is_dir() {
                     stack.push(id);
                 }
@@ -590,7 +617,7 @@ fn recycle_stamp(path: &Path) -> Option<FileStamp> {
     }
     for system_dir in [
         "/usr", "/etc", "/var", "/boot", "/bin", "/sbin", "/lib", "/lib64", "/opt", "/proc",
-        "/sys", "/dev", "/run", "/snap",
+        "/sys", "/dev", "/run", "/snap", "/System", "/Library", "/private", "/cores",
     ] {
         if lower.starts_with(system_dir) {
             return None;
@@ -639,6 +666,18 @@ fn scan_locations(en: bool) -> Vec<ScanLoc> {
             usage: Some(u),
             path: PathBuf::from("/"),
         });
+    }
+    if cfg!(target_os = "macos") {
+        // The system disk is only a symbolic link here.
+        for e in fs::read_dir("/Volumes").into_iter().flatten().flatten() {
+            if e.file_type().is_ok_and(|t| t.is_dir()) {
+                out.push(ScanLoc {
+                    detail: tr(en, "Připojený disk", "Connected disk").into(),
+                    usage: usage(&e.path()),
+                    path: e.path(),
+                });
+            }
+        }
     }
     if let Ok(mounts) = fs::read_to_string("/proc/mounts") {
         for line in mounts.lines() {
@@ -1269,6 +1308,34 @@ mod tests {
         assert_eq!(tree.path(tree.children(0)[0]), folder);
     }
 
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn sizes_match_the_space_used() {
+        let tmp = tempfile::tempdir().unwrap();
+        fs::write(tmp.path().join("one"), [1u8; 300]).unwrap();
+        fs::hard_link(tmp.path().join("one"), tmp.path().join("two")).unwrap();
+        fs::File::create(tmp.path().join("sparse"))
+            .unwrap()
+            .set_len(1 << 30)
+            .unwrap();
+        let tree = Tree::scan(
+            tmp.path().into(),
+            &AtomicBool::new(false),
+            &AtomicUsize::new(0),
+        )
+        .unwrap();
+        assert!((300..1 << 20).contains(&tree.nodes[0].size));
+    }
+
+    /// QUANT_SCAN=/some/folder prints the total, to compare it with du.
+    #[test]
+    #[ignore]
+    fn print_folder_size() {
+        let root = std::env::var_os("QUANT_SCAN").unwrap();
+        let tree = Tree::scan(root.into(), &AtomicBool::new(false), &AtomicUsize::new(0)).unwrap();
+        println!("scan bytes: {}", tree.nodes[0].size);
+    }
+
     #[test]
     fn symlinks_are_skipped() {
         use std::os::unix::fs::symlink;
@@ -1313,8 +1380,11 @@ mod tests {
         tree.prune(folder_id);
         assert_eq!(tree.nodes[0].size, 0);
         let file = tmp.path().join("folder").join("a");
-        assert!(recycle_stamp(&dir).is_some());
-        assert!(recycle_stamp(&file).is_some());
+        // Temporary folders on macOS are inside the protected /private.
+        let allowed = !cfg!(target_os = "macos");
+        assert_eq!(recycle_stamp(&dir).is_some(), allowed);
+        assert_eq!(recycle_stamp(&file).is_some(), allowed);
+        assert!(recycle_stamp(Path::new("/Library")).is_none());
         assert!(recycle_stamp(Path::new("/")).is_none());
         assert!(recycle_stamp(Path::new("/usr/bin/env")).is_none());
     }
