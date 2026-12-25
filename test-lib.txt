@@ -1,0 +1,60 @@
+warning: unused dependency `cc`
+  --> Cargo.toml:20:1
+   |
+20 | cc = "1"
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cc`
+warning: unused dependency `winresource`
+  --> Cargo.toml:21:1
+   |
+21 | winresource="0.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `winresource`
+warning: `quant` (manifest) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 52.44s
+     Running unittests src/lib.rs (target/debug/build/quant/7d1d5c0b0ec3b0ce/out/quant-7d1d5c0b0ec3b0ce)
+
+running 48 tests
+test mega::tests::the_library_shows_every_converted_file ... FAILED
+[STREAM]
+codec_name=h264
+[/STREAM]
+[STREAM]
+codec_name=aac
+[/STREAM]
+[STREAM]
+codec_name=mp3
+[/STREAM]
+[STREAM]
+codec_name=pcm_s16le
+[/STREAM]
+[STREAM]
+codec_name=flac
+[/STREAM]
+test mega::tests::format_matrix ... FAILED
+
+failures:
+
+---- mega::tests::the_library_shows_every_converted_file stdout ----
+
+thread 'mega::tests::the_library_shows_every_converted_file' (24024) panicked at src/mega.rs:308:26:
+called `Result::unwrap()` on an `Err` value: "[vost#0:0 @ 0xafaca8000] Unknown encoder 'libwebp'"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- mega::tests::format_matrix stdout ----
+matrix 90 files, errors ["ogv normal [vost#0:0 @ 0xc90c5c000] Unknown encoder 'libtheora'", "ogg normal [aost#0:0 @ 0x9bb04c000] Unknown encoder 'libvorbis'", "webp normal [vost#0:0 @ 0x820c8c000] Unknown encoder 'libwebp'", "avif normal Unrecognized option 'still-picture'.", "ogv small [vost#0:0 @ 0x91b058000] Unknown encoder 'libtheora'", "ogg small [aost#0:0 @ 0x72b058000] Unknown encoder 'libvorbis'", "webp small [vost#0:0 @ 0x7c9058000] Unknown encoder 'libwebp'", "avif small Unrecognized option 'still-picture'.", "ogv high [vost#0:0 @ 0xc1ec5c000] Unknown encoder 'libtheora'", "ogg high [aost#0:0 @ 0xa8ccb0000] Unknown encoder 'libvorbis'", "webp high [vost#0:0 @ 0xb02c4c000] Unknown encoder 'libwebp'", "avif high Unrecognized option 'still-picture'."]
+
+thread 'mega::tests::format_matrix' (24018) panicked at src/mega.rs:451:9:
+assertion failed: failed.is_empty()
+
+
+failures:
+    mega::tests::format_matrix
+    mega::tests::the_library_shows_every_converted_file
+
+test result: FAILED. 40 passed; 2 failed; 6 ignored; 0 measured; 1 filtered out; finished in 42.53s
+
+error: test failed, to rerun pass `--lib`

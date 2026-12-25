@@ -1,0 +1,70 @@
+warning: variable does not need to be mutable
+   --> src/linux/connect.rs:828:17
+    |
+828 |             let mut poll = |link: &mut Link, done: &dyn Fn(&Link) -> bool| {
+    |                 ----^^^^
+    |                 |
+    |                 help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `copy_text` is never used
+   --> src/linux_app.rs:116:4
+    |
+116 | fn copy_text(text: &str) -> Result<()> {
+    |    ^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `quant` (bin "quant-linux" test) generated 2 warnings (run `cargo fix --bin "quant-linux" -p quant --tests` to apply 1 suggestion)
+warning: unused dependency `cc`
+  --> Cargo.toml:20:1
+   |
+20 | cc = "1"
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cc`
+warning: unused dependency `winresource`
+  --> Cargo.toml:21:1
+   |
+21 | winresource="0.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `winresource`
+warning: `quant` (manifest) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.16s
+     Running unittests src/linux_main.rs (target/debug/build/quant/2fdd56e262cc0a2c/out/quant_linux-2fdd56e262cc0a2c)
+
+running 59 tests
+test linux_app::disk::tests::prune_updates_sizes_and_recycle_guards ... FAILED
+test linux_app::limiter::tests::finds_own_process_and_rejects_bad_arguments ... FAILED
+test linux_app::tests::interface_characters_have_glyphs ... FAILED
+
+failures:
+
+---- linux_app::disk::tests::prune_updates_sizes_and_recycle_guards stdout ----
+
+thread 'linux_app::disk::tests::prune_updates_sizes_and_recycle_guards' (31768) panicked at src/linux/disk.rs:1316:9:
+assertion failed: recycle_stamp(&dir).is_some()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- linux_app::limiter::tests::finds_own_process_and_rejects_bad_arguments stdout ----
+
+thread 'linux_app::limiter::tests::finds_own_process_and_rejects_bad_arguments' (31771) panicked at src/linux/limiter.rs:590:9:
+assertion failed: processes(uid).iter().any(|p| p.0 == std::process::id())
+
+---- linux_app::tests::interface_characters_have_glyphs stdout ----
+
+thread 'linux_app::tests::interface_characters_have_glyphs' (31891) panicked at src/linux_app.rs:3882:9:
+no glyph for {'✓'}
+
+
+failures:
+    linux_app::disk::tests::prune_updates_sizes_and_recycle_guards
+    linux_app::limiter::tests::finds_own_process_and_rejects_bad_arguments
+    linux_app::tests::interface_characters_have_glyphs
+
+test result: FAILED. 50 passed; 3 failed; 6 ignored; 0 measured; 0 filtered out; finished in 4.30s
+
+error: test failed, to rerun pass `--bin quant-linux`

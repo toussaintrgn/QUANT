@@ -1,0 +1,54 @@
+src/linux/clicker.rs:430:            if self.message.contains("/dev/") {
+src/linux/connect.rs:706:            if self.message.contains("/dev/") {
+src/linux/vision.rs:361:    use zbus::blocking::{Connection, Proxy};
+src/linux/vision.rs:362:    use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
+src/linux/screen.rs:621:        let _ = (|| -> zbus::Result<()> {
+src/linux/screen.rs:622:            let bus = zbus::blocking::Connection::session()?;
+src/linux/screen.rs:635:                    std::collections::HashMap::<String, zbus::zvariant::Value>::new(),
+src/linux/screen.rs:1234:        let list = parse_targets("DP-2|1920x1080\nregion\n/dev/video0|640x480@30hz|yuyv\nportal\n");
+src/linux/disk.rs:643:    if let Ok(mounts) = fs::read_to_string("/proc/mounts") {
+src/linux/restore.rs:32:        format!("/dev/{}", self.name)
+src/linux/restore.rs:107:    let mounts = fs::read_to_string("/proc/mounts")
+src/linux/restore.rs:111:    let Ok(entries) = fs::read_dir("/sys/class/block") else {
+src/linux/restore.rs:127:        let path = format!("/dev/{name}");
+src/linux/restore.rs:613:            parse_mounts("/dev/sda1 / ext4 rw 0 0\n/dev/sdb1 /media/My\\040Disk vfat rw 0 0\n");
+src/linux/restore.rs:615:        assert_eq!(mounts[1].source, "/dev/sdb1");
+src/linux/restore.rs:623:        let images = recovery_args("/dev/sdb1", Path::new("/home/user/Recovered"), "images");
+src/linux/restore.rs:631:                "/dev/sdb1",
+src/linux/restore.rs:635:        let all = recovery_args("/dev/sdb1", Path::new("/out"), "all");
+src/linux/restore.rs:640:        assert!(text.starts_with("pkexec /usr/bin/photorec /log /d /out /cmd /dev/sdb1 "));
+src/linux/restore.rs:656:        assert_eq!(pick_default(&devices), "/dev/sdb1");
+src/linux/colour.rs:270:    conn: x11rb::rust_connection::RustConnection,
+src/linux/colour.rs:276:        use x11rb::{connection::Connection as _, protocol::randr::ConnectionExt as _};
+src/linux/colour.rs:277:        let (conn, screen) = x11rb::connect(None).map_err(err)?;
+src/linux/colour.rs:317:        use x11rb::protocol::randr::ConnectionExt as _;
+src/linux/limiter.rs:62:    let exe = fs::read_link(format!("/proc/{pid}/exe")).ok()?;
+src/linux/limiter.rs:69:        fs::read_to_string(format!("/proc/{pid}/comm"))
+src/linux/limiter.rs:121:/// Local port and inode of each row in /proc/net/{tcp,udp}{,6}.
+src/linux/limiter.rs:135:        for fd in fs::read_dir(format!("/proc/{pid}/fd"))
+src/linux/limiter.rs:150:        let text = fs::read_to_string(format!("/proc/net/{file}")).unwrap_or_default();
+src/linux/audio.rs:3://! Everything goes through `pactl`, `parec` and `pacat`, which talk to both
+src/linux/audio.rs:32:    // pactl prints its JSON through the C locale; UTF-8 keeps device names.
+src/linux/audio.rs:37:pub fn pactl(args: &[&str]) -> Result<String> {
+src/linux/audio.rs:38:    let out = command("pactl")
+src/linux/audio.rs:42:        .map_err(|e| format!("pactl: {e}"))?;
+src/linux/audio.rs:45:            "pactl: {}",
+src/linux/audio.rs:53:    let text = pactl(&["-f", "json", "list", kind])?;
+src/linux/audio.rs:62:    /// Stream index or device name, as pactl expects it.
+src/linux/audio.rs:216:        Ok(Self(pactl(&all)?))
+src/linux/audio.rs:221:        let _ = pactl(&["unload-module", &self.0]);
+src/linux/audio.rs:275:    let Ok(text) = pactl(&["list", "short", "modules"]) else {
+src/linux/audio.rs:278:    let alive = |pid: u32| Path::new(&format!("/proc/{pid}")).exists();
+src/linux/audio.rs:282:            let _ = pactl(&["unload-module", id]);
+src/linux/audio.rs:308:                default_input: pactl(&["get-default-source"])?,
+src/linux/audio.rs:347:                            if let Err(e) = pactl(&args) {
+src/linux/audio.rs:918:    fn reads_pactl_streams_and_devices() {
+src/linux/audio.rs:984:            !pactl(&["list", "short", "sources"])
+src/linux/input.rs:30:pub const SETUP: &str = "sudo usermod -aG input \"$USER\" && echo 'KERNEL==\"uinput\", GROUP=\"input\", MODE=\"0660\", OPTIONS+=\"static_node=uinput\"' | sudo tee /etc/udev/rules.d/70-quant-uinput.rules && sudo modprobe uinput && sudo udevadm control --reload && sudo udevadm trigger /dev/uinput";
+src/linux/input.rs:90:            .open("/dev/uinput")
+src/linux/input.rs:91:            .map_err(|e| format!("/dev/uinput: {e}"))?;
+src/linux/input.rs:284:    for entry in std::fs::read_dir("/dev/input")
+src/linux/input.rs:347:        return Err("/dev/input: no readable keyboard".into());
+src/linux/input.rs:445:                for e in std::fs::read_dir("/sys/class/input").unwrap().flatten() {
+src/linux/input.rs:452:                            .open(format!("/dev/input/{node}"))
+src/netcheck.rs:38:const NULL: &str = if cfg!(windows) { "NUL" } else { "/dev/null" };

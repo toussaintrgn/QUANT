@@ -1,0 +1,100 @@
+    Checking egui v0.31.1
+    Checking kurbo v0.11.3
+   Compiling ring v0.17.14
+   Compiling glutin-winit v0.5.0
+    Checking cgl v0.3.2
+    Checking libloading v0.8.9
+    Checking anymap3 v1.1.0
+   Compiling ort-sys v2.0.0-rc.15
+    Checking deranged v0.5.9
+    Checking siphasher v1.0.5
+    Checking time-core v0.1.9
+   Compiling rustix v1.1.6
+    Checking powerfmt v0.2.1
+   Compiling zmij v1.0.23
+    Checking num-conv v0.2.2
+    Checking svgtypes v0.15.3
+    Checking time v0.3.55
+    Checking generic_singleton v0.5.3
+    Checking realfft v3.5.1
+    Checking webbrowser v1.2.8
+    Checking arboard v3.7.0
+   Compiling winresource v0.1.34
+    Checking objc2-audio-toolbox v0.3.2
+    Checking block-buffer v0.10.4
+    Checking crypto-common v0.1.7
+    Checking rand_core v0.6.4
+    Checking png v0.17.16
+    Checking ppv-lite86 v0.2.21
+    Checking simplecss v0.2.2
+    Checking errno v0.3.15
+    Checking untrusted v0.9.0
+   Compiling rfd v0.18.0
+    Checking xmlwriter v0.1.0
+    Checking data-url v0.3.2
+    Checking array-init v2.1.0
+   Compiling httparse v1.10.1
+    Checking pico-args v0.5.0
+    Checking glow v0.16.0
+   Compiling litrs v1.1.0
+    Checking zeroize v1.9.2
+    Checking web-time v1.1.0
+   Compiling serde_json v1.0.157
+    Checking roxmltree v0.20.0
+   Compiling cpal v0.18.2
+    Checking imagesize v0.13.0
+    Checking egui-winit v0.31.1
+    Checking usvg v0.45.1
+    Checking egui_glow v0.31.1
+    Checking rustls-pki-types v1.16.0
+   Compiling document-features v0.2.12
+    Checking easyfft v0.4.2
+    Checking tiny-skia v0.11.4
+    Checking rand_chacha v0.3.1
+    Checking digest v0.10.7
+    Checking coreaudio-rs v0.14.2
+   Compiling quant v1.24.1 (/Users/runner/work/QUANT/QUANT/quant)
+    Checking yasna v0.5.2
+    Checking pem v3.0.6
+    Checking iana-time-zone v0.1.65
+    Checking rgb v0.8.53
+    Checking cpufeatures v0.2.17
+    Checking libloading v0.9.1
+    Checking mach2 v0.6.0
+    Checking static_assertions v1.1.0
+    Checking fastrand v2.5.0
+    Checking memchr v2.8.4
+    Checking dasp_sample v0.11.0
+    Checking itoa v1.0.19
+    Checking rcgen v0.13.2
+    Checking tempfile v3.27.0
+    Checking eframe v0.31.1 (/Users/runner/work/QUANT/QUANT/quant/vendor/eframe)
+    Checking resvg v0.45.1
+    Checking ort v2.0.0-rc.15
+    Checking sha2 v0.10.9
+    Checking chrono v0.4.46
+    Checking rand v0.8.8
+    Checking nnnoiseless v0.5.2
+    Checking uuid v1.29.3
+    Checking trash v5.4.2
+    Checking if-addrs v0.16.0
+    Checking qrcode v0.14.1
+src/linux_app.rs:116:4: warning: function `copy_text` is never used
+warning: `quant` (bin "quant-linux") generated 1 warning
+warning: unused dependency `cc`
+  --> Cargo.toml:20:1
+   |
+20 | cc = "1"
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cc`
+warning: unused dependency `winresource`
+  --> Cargo.toml:21:1
+   |
+21 | winresource="0.1"
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `winresource`
+warning: `quant` (manifest) generated 2 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 40.36s

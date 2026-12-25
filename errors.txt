@@ -1,0 +1,11 @@
+  Downloaded thiserror v2.0.21
+  Downloaded thiserror-impl v1.0.69
+  Downloaded thiserror-impl v2.0.21
+  Downloaded thiserror v1.0.69
+  Downloaded quick-error v2.0.1
+    Checking quick-error v2.0.1
+src/linux_app.rs:116:4: warning: function `copy_text` is never used
+warning: `quant` (bin "quant-linux") generated 1 warning
+warning: unused dependency `cc`
+warning: unused dependency `winresource`
+warning: `quant` (manifest) generated 2 warnings
