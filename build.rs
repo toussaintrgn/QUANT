@@ -5,6 +5,20 @@ fn main() {
     println!("cargo:rerun-if-changed=src/native/limiter.cpp");
     println!("cargo:rerun-if-changed=src/native/nvEncodeAPI.h");
     println!("cargo:rerun-if-changed=ui");
+    #[cfg(target_os = "macos")]
+    {
+        println!("cargo:rerun-if-changed=src/macos/sound.m");
+        cc::Build::new()
+            .file("src/macos/sound.m")
+            .flag("-fobjc-arc")
+            .flag("-mmacosx-version-min=11.0")
+            .flag("-Wno-unused-parameter")
+     // Newer calls are looked up at run time.
+            .flag("-Wno-unguarded-availability-new")
+            .compile("quant_sound");
+        println!("cargo:rustc-link-lib=framework=CoreAudio");
+        println!("cargo:rustc-link-lib=framework=Foundation");
+    }
     #[cfg(windows)]
     {
         let mut build = cc::Build::new();

@@ -38,7 +38,8 @@ cat > "$app/Contents/Info.plist" <<EOF
   <key>CFBundleVersion</key><string>$version</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSMicrophoneUsageDescription</key><string>QUANT records your voice when you use Record Voice.</string>
+  <key>NSMicrophoneUsageDescription</key><string>QUANT uses the microphone for the sound and recording tools you start.</string>
+  <key>NSAudioCaptureUsageDescription</key><string>QUANT changes the volume of single apps and sends the sound of this Mac to your phone.</string>
 </dict>
 </plist>
 EOF

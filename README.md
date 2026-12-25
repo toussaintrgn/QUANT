@@ -109,7 +109,7 @@ See the [Linux guide](docs/linux.md) for the AppImage, the system packages each 
 
 ## macOS (experimental)
 
-94 of the 103 tools are available on macOS so far, and not all of them have been tried by hand. There is no download yet, so build the app yourself:
+99 of the 103 tools are available on macOS so far, and not all of them have been tried by hand. There is no download yet, so build the app yourself:
 
 ```sh
 brew install ffmpeg-full onnxruntime yt-dlp node tesseract

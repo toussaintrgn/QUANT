@@ -387,6 +387,11 @@ fn describe(en: bool, mode: &str) -> &'static str {
             "V OBS přidej místní URL jako zdroj Prohlížeč a spusť virtuální kameru.",
             "Add the local URL as an OBS Browser source and start Virtual Camera.",
         ),
+        "wifimic" if cfg!(target_os = "macos") => tr(
+     en,
+     "V aplikaci nebo hře vyber mikrofon „BlackHole 2ch“.",
+     "Choose the \"BlackHole 2ch\" microphone in your app or game.",
+        ),
         "wifimic" => tr(
             en,
             "V aplikaci nebo hře vyber mikrofon „QUANT-Phone“.",
@@ -821,6 +826,9 @@ mod tests {
         };
         let ctx = Context::default();
         for mode in ["speaker", "second", "wifimic"] {
+            if mode == "second" && cfg!(target_os = "macos") {
+  continue;
+     }
             let local = Local::open(mode, colour::outputs().first().cloned()).unwrap();
             let mic = audio::inputs_of_quant();
             let mut link = Link::start(ctx.clone(), mode, "127.0.0.1", true, "", local).unwrap();

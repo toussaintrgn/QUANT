@@ -2,7 +2,7 @@
 
 The macOS build uses the same egui front-end as the [Linux build](linux.md)
 (`src/linux_app.rs`, binary `quant-linux`). Code that only applies to macOS is
-in `src/macos`. 94 of the 103 tools are available; the others are listed under
+in `src/macos`. 99 of the 103 tools are available; the others are listed under
 [Limits](#limits).
 
 It has only been tried on Apple Silicon. Intel Macs are untested.
@@ -40,6 +40,7 @@ brew install ffmpeg-full onnxruntime yt-dlp node tesseract
 | `poppler` | PDF pages to images, text from scans |
 | `ghostscript` | Smaller PDF |
 | `libreoffice` (cask) | Word and Excel to PDF |
+| `blackhole-2ch` (cask) | AI Voice Changer, Virtual Microphone |
 
 The regular `ffmpeg` package also works, but it has no WebP, Theora or Vorbis
 encoder. QUANT finds `ffmpeg-full` without any change to `PATH`.
@@ -63,7 +64,10 @@ echo "$sum  $dir/u2netp.onnx" | shasum -a 256 -c
 - **Screen Recording** is needed for screenshots, recordings, clips, Live OCR and
   Live Translator.
   Allow QUANT in System Settings > Privacy & Security, then reopen it.
-- **Microphone** is needed for Record Voice and for recordings with a microphone.
+- **System audio** (macOS 14.2 or newer) is needed for the volume of single apps
+  and for Wi-Fi Speaker.
+- **Microphone** is needed for Record Voice, Microphone, AI Voice Changer and
+  recordings with a microphone.
 - **Accessibility** is needed for Auto clicker, Remote Touchpad and global
   shortcuts.
 
@@ -92,9 +96,16 @@ folder. The conversion tests need `ffmpeg-full`.
 These tools are shown as unavailable:
 
 - Anti screen share
-- App mixer, Microphone, AI Voice Changer
-- Virtual Microphone, Virtual Display, Wi-Fi Speaker
+- Virtual Display
 - Limiter, Restore
+
+macOS has no virtual microphones of its own. AI Voice Changer and Virtual
+Microphone play into the BlackHole 2ch driver, one at a time; choose that
+microphone in the other app. QUANT sets the driver to full volume meanwhile and
+puts the old volume back at the end.
+
+App mixer changes single apps from 0 to 200%. Their normal volume comes back
+when QUANT quits.
 
 Recording and Clipping cannot run at the same time. They capture the main
 display and can add the microphone, but not the computer's own sound.

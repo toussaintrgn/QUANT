@@ -305,9 +305,7 @@ fn system_font(style: &str) -> Option<egui::FontData> {
 }
 
 /// These still depend on Linux programs or devices.
-const NOT_ON_MACOS: [&str; 9] = [
-    "mixer", "microphone", "voice", "limiter", "restore", "cover", "wifimic", "second", "speaker",
-];
+const NOT_ON_MACOS: [&str; 4] = ["limiter", "restore", "cover", "second"];
 
 fn supported(t: &Tool) -> bool {
     if cfg!(target_os = "macos") && NOT_ON_MACOS.contains(&t.kind.as_str()) {
